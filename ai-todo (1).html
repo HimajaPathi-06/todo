@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Todo — AI-Made Minimal To‑Do</title>
+  <meta name="theme-color" content="#111827">
+  <style>
+    :root{
+      --bg:#0b1220;        /* deep navy */
+      --panel:#111827;     /* slate */
+      --muted:#6b7280;     /* gray-500 */
+      --text:#f9fafb;      /* gray-50 */
+      --accent:#22d3ee;    /* cyan-400 */
+      --accent-2:#a78bfa;  /* violet-400 */
+      --danger:#f43f5e;    /* rose-500 */
+      --ok:#34d399;        /* emerald-400 */
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:16px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color: var(--text);
+      background: radial-gradient(1000px 500px at 80% -10%, rgba(34,211,238,.15), transparent 60%),
+                  radial-gradient(800px 400px at -10% 10%, rgba(167,139,250,.12), transparent 60%),
+                  var(--bg);
+      display: grid;
+      place-items: center;
+      padding: 2rem 1rem;
+    }
+    .app {
+      width: 100%;
+      max-width: 720px;
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    header {
+      padding: 1.25rem 1.25rem 0.75rem;
+      background: linear-gradient(180deg, rgba(34,211,238,.06), transparent);
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .title {
+      display:flex; align-items:center; gap:.6rem;
+      font-weight: 800; letter-spacing:.3px;
+    }
+    .title svg{ flex:0 0 auto }
+    .muted { color: var(--muted); font-size: .95rem; }
+    .input-row {
+      display:flex; gap:.6rem; margin-top: .9rem;
+    }
+    .input-row input[type="text"]{
+      flex:1;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.09);
+      padding: .9rem 1rem;
+      border-radius: 12px;
+      color: var(--text);
+      outline: none;
+      box-shadow: inset 0 0 0 1px transparent;
+      transition: box-shadow .15s ease, border-color .15s ease;
+    }
+    .input-row input[type="text"]::placeholder{ color: rgba(255,255,255,.45); }
+    .input-row input[type="text"]:focus{
+      border-color: rgba(34,211,238,.5);
+      box-shadow: inset 0 0 0 1px rgba(34,211,238,.35), 0 0 0 6px rgba(34,211,238,.12);
+    }
+    .btn{
+      border: 1px solid rgba(255,255,255,.12);
+      background: linear-gradient(180deg, rgba(34,211,238,.25), rgba(34,211,238,.15));
+      padding: .9rem 1rem;
+      border-radius: 12px;
+      color: #05202a;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .05s ease, filter .15s ease;
+      white-space: nowrap;
+    }
+    .btn:active{ transform: translateY(1px) }
+    .btn.secondary{
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+    }
+    .controls {
+      display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; justify-content: space-between;
+      padding: .9rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,.08);
+      background: linear-gradient(180deg, rgba(167,139,250,.08), transparent);
+    }
+    .filters { display:flex; gap:.4rem; }
+    .chip{
+      padding: .45rem .7rem; border-radius: 999px; cursor: pointer;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.1);
+      font-size: .9rem;
+    }
+    .chip.active{ background: rgba(34,211,238,.18); border-color: rgba(34,211,238,.45); color:#042026; }
+    ul.list{ list-style:none; margin:0; padding: 0.4rem 0; }
+    li.item{
+      display:flex; align-items:center; gap:.75rem;
+      padding: .85rem 1.25rem; border-bottom: 1px dashed rgba(255,255,255,.08);
+      user-select: none;
+    }
+    li.item:last-child{ border-bottom: none; }
+    .check{
+      height: 22px; width: 22px; border-radius:6px; display:grid; place-items:center;
+      border: 2px solid rgba(255,255,255,.25); cursor:pointer; flex: 0 0 auto;
+    }
+    .check.done{ background: rgba(52,211,153,.25); border-color: var(--ok); }
+    .text { flex:1; line-height:1.35; }
+    .text.done { text-decoration: line-through; color: rgba(255,255,255,.5); }
+    .item button{
+      border:none; background: transparent; color: var(--muted); cursor:pointer;
+      font-size: 0.95rem; padding:.35rem .5rem; border-radius:8px;
+    }
+    .item button:hover{ background: rgba(255,255,255,.06); color: var(--text); }
+    .small{ font-size:.85rem; color: var(--muted); }
+    footer { padding: .9rem 1.25rem; display:flex; justify-content: space-between; align-items:center; }
+    .drag { cursor: grab; opacity:.8; }
+    .empty {
+      text-align:center; padding: 2rem 1.25rem; color: var(--muted);
+    }
+    .sr-only{
+      position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0
+    }
+    @media (max-width:560px){
+      .controls{ gap:.75rem }
+      .filters{ width:100%; justify-content:center }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="AI-made To‑Do app">
+    <header>
+      <div class="title" aria-live="polite">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 6l7.5 7.5L21 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Todo — get things done</span>
+      </div>
+      <p class="muted">Lightweight, offline‑first, and keyboard friendly. Data is saved to your browser.</p>
+      <form id="add-form" class="input-row" autocomplete="off">
+        <label class="sr-only" for="new">Add a task</label>
+        <input id="new" type="text" placeholder="Add a task… (Press Enter)" />
+        <button class="btn" type="submit" aria-label="Add task">Add</button>
+      </form>
+    </header>
+
+    <section class="controls">
+      <div class="filters" role="tablist" aria-label="Filters">
+        <button class="chip active" data-filter="all" role="tab" aria-selected="true">All</button>
+        <button class="chip" data-filter="active" role="tab" aria-selected="false">Active</button>
+        <button class="chip" data-filter="done" role="tab" aria-selected="false">Completed</button>
+      </div>
+      <div style="display:flex; gap:.5rem">
+        <button class="btn secondary" id="clear-completed" title="Remove all completed">Clear Completed</button>
+        <button class="btn secondary" id="export" title="Export your tasks as JSON">Export</button>
+        <input id="import" type="file" accept="application/json" hidden />
+        <button class="btn secondary" id="import-btn" title="Import tasks from JSON">Import</button>
+      </div>
+    </section>
+
+    <ul id="list" class="list" aria-live="polite"></ul>
+    <div id="empty" class="empty small" hidden>No tasks here. Add one above ✨</div>
+
+    <footer>
+      <div class="small" id="count">0 items</div>
+      <div class="small">Tip: Drag to reorder • Double‑click to edit • ⏎ saves</div>
+    </footer>
+  </main>
+
+  <template id="item-template">
+    <li class="item" draggable="true">
+      <div class="check" role="checkbox" aria-checked="false" tabindex="0"></div>
+      <div class="text" contenteditable="false"></div>
+      <button class="edit" aria-label="Edit">Edit</button>
+      <button class="delete" aria-label="Delete">Delete</button>
+    </li>
+  </template>
+
+  <script>
+    (()=>{
+      const $ = (sel, el=document)=> el.querySelector(sel);
+      const $$ = (sel, el=document)=> [...el.querySelectorAll(sel)];
+      const storageKey = "ai_todo_v1";
+      const list = $("#list");
+      const empty = $("#empty");
+      const count = $("#count");
+      const addForm = $("#add-form");
+      const input = $("#new");
+      const itemTpl = $("#item-template");
+
+      let state = load();
+
+      // Initial render
+      render();
+
+      addForm.addEventListener("submit", e => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if(!text) return;
+        state.items.push({ id: crypto.randomUUID(), text, done:false });
+        input.value = "";
+        save(); render();
+      });
+
+      // Filters
+      $$(".chip").forEach(chip => chip.addEventListener("click", () => {
+        $$(".chip").forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        state.filter = chip.dataset.filter;
+        save(); render();
+      }));
+
+      // Clear completed
+      $("#clear-completed").addEventListener("click", () => {
+        state.items = state.items.filter(i => !i.done);
+        save(); render();
+      });
+
+      // Export/Import
+      $("#export").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = "todo-data.json"; a.click();
+        setTimeout(()=>URL.revokeObjectURL(url), 1000);
+      });
+      $("#import-btn").addEventListener("click", ()=> $("#import").click());
+      $("#import").addEventListener("change", async (e)=>{
+        const file = e.target.files?.[0]; if(!file) return;
+        try{
+          const text = await file.text();
+          const data = JSON.parse(text);
+          if(Array.isArray(data.items)){
+            state = { items: data.items.map(normalize), filter: data.filter || "all" };
+            save(); render();
+          } else { alert("Invalid JSON format."); }
+        }catch(err){ alert("Couldn't read that file."); }
+        e.target.value = "";
+      });
+
+      // Drag & Drop reorder
+      let dragId = null;
+      list.addEventListener("dragstart", e => {
+        const li = e.target.closest("li.item"); if(!li) return;
+        dragId = li.dataset.id;
+        li.classList.add("drag");
+        e.dataTransfer.effectAllowed = "move";
+      });
+      list.addEventListener("dragend", e => e.target.closest("li.item")?.classList.remove("drag"));
+      list.addEventListener("dragover", e => {
+        e.preventDefault();
+        const over = e.target.closest("li.item"); if(!over) return;
+        const draggingIdx = state.items.findIndex(i => i.id === dragId);
+        const overIdx = state.items.findIndex(i => i.id === over.dataset.id);
+        if(draggingIdx === -1 || overIdx === -1 || draggingIdx === overIdx) return;
+        // Swap visually by inserting
+        const draggingEl = $(`li.item[data-id="${dragId}"]`, list);
+        if(draggingIdx < overIdx) over.after(draggingEl); else over.before(draggingEl);
+      });
+      list.addEventListener("drop", e => {
+        const after = [...list.children].map(li => li.dataset.id);
+        state.items.sort((a,b)=> after.indexOf(a.id) - after.indexOf(b.id));
+        save(); render();
+      });
+
+      // Render
+      function render(){
+        list.innerHTML = "";
+        const items = filtered();
+        if(items.length === 0){ empty.hidden = false } else { empty.hidden = true }
+        for(const item of items){
+          const li = itemTpl.content.firstElementChild.cloneNode(true);
+          li.dataset.id = item.id;
+          const check = $(".check", li);
+          const text = $(".text", li);
+          const btnEdit = $(".edit", li);
+          const btnDel = $(".delete", li);
+
+          check.setAttribute("aria-checked", item.done ? "true" : "false");
+          check.classList.toggle("done", item.done);
+          text.textContent = item.text;
+          text.classList.toggle("done", item.done);
+
+          // Toggle done
+          const toggle = ()=>{ item.done = !item.done; save(); render(); };
+          check.addEventListener("click", toggle);
+          check.addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); toggle(); }});
+
+          // Delete
+          btnDel.addEventListener("click", ()=>{
+            state.items = state.items.filter(i => i.id !== item.id);
+            save(); render();
+          });
+
+          // Edit
+          btnEdit.addEventListener("click", ()=> startEdit(text, item));
+          text.addEventListener("dblclick", ()=> startEdit(text, item));
+
+          list.appendChild(li);
+        }
+        const total = state.items.length;
+        const remaining = state.items.filter(i=>!i.done).length;
+        count.textContent = `${remaining} of ${total} remaining`;
+      }
+
+      function startEdit(textEl, item){
+        textEl.contentEditable = "true";
+        textEl.focus();
+        placeCaretEnd(textEl);
+        const finish = (commit)=>{
+          textEl.contentEditable = "false";
+          textEl.removeEventListener("blur", onBlur);
+          textEl.removeEventListener("keydown", onKey);
+          if(commit){
+            const value = textEl.textContent.trim();
+            if(value) item.text = value;
+            else state.items = state.items.filter(i=>i.id !== item.id);
+            save(); render();
+          } else {
+            textEl.textContent = item.text;
+          }
+        };
+        const onBlur = ()=> finish(true);
+        const onKey = (e)=>{
+          if(e.key === "Enter"){ e.preventDefault(); finish(true); }
+          else if(e.key === "Escape"){ e.preventDefault(); finish(false); }
+        };
+        textEl.addEventListener("blur", onBlur);
+        textEl.addEventListener("keydown", onKey);
+      }
+
+      function placeCaretEnd(el){
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        range.collapse(false);
+        const sel = window.getSelection();
+        sel.removeAllRanges(); sel.addRange(range);
+      }
+
+      function filtered(){
+        if(state.filter === "active") return state.items.filter(i=>!i.done);
+        if(state.filter === "done")   return state.items.filter(i=>i.done);
+        return state.items;
+      }
+
+      function save(){ localStorage.setItem(storageKey, JSON.stringify(state)); }
+      function load(){
+        try{
+          const raw = localStorage.getItem(storageKey);
+          if(!raw) return { items: [], filter: "all" };
+          const data = JSON.parse(raw);
+          return {
+            items: Array.isArray(data.items) ? data.items.map(normalize) : [],
+            filter: ["all","active","done"].includes(data.filter) ? data.filter : "all"
+          };
+        } catch { return { items: [], filter: "all" }; }
+      }
+      function normalize(i){
+        return { id: String(i.id || crypto.randomUUID()), text: String(i.text || "").trim(), done: Boolean(i.done) };
+      }
+
+      // Seed a few tips if brand new
+      if(state.items.length === 0){
+        state.items = [
+          { id: crypto.randomUUID(), text: "Double‑click a task to edit", done: false },
+          { id: crypto.randomUUID(), text: "Drag tasks to reorder", done: false },
+          { id: crypto.randomUUID(), text: "Use filters: All / Active / Completed", done: false }
+        ];
+        save(); render();
+      }
+    })();
+  </script>
+</body>
+</html>
